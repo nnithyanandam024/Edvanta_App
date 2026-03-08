@@ -1,0 +1,65 @@
+buildscript {
+    ext {
+        buildToolsVersion = "34.0.0"
+        minSdkVersion = 23
+        compileSdkVersion = 35
+        targetSdkVersion = 35
+        ndkVersion = "26.1.10909125"
+        kotlinVersion = "1.9.25"
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle:8.6.1")
+        classpath("com.facebook.react:react-native-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:${kotlinVersion}")
+        classpath 'com.google.gms:google-services:4.4.4'
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    
+    configurations.all {
+        resolutionStrategy {
+            force 'androidx.core:core:1.13.1'
+            force 'androidx.core:core-ktx:1.13.1'
+        }
+    }
+}
+
+subprojects { subproject ->
+    afterEvaluate {
+        if (subproject.plugins.hasPlugin('com.android.library') || 
+            subproject.plugins.hasPlugin('com.android.application')) {
+            
+            subproject.android {
+                buildFeatures {
+                    buildConfig = true
+                }
+                
+                // Set namespace based on the AndroidManifest.xml package if not already set
+                if (namespace == null) {
+                    def manifestFile = subproject.file('src/main/AndroidManifest.xml')
+                    if (manifestFile.exists()) {
+                        def manifest = new XmlSlurper().parse(manifestFile)
+                        def packageName = manifest.@package.text()
+                        if (packageName) {
+                            namespace = packageName
+                        }
+                    }
+                    
+                    // Fallback to generated namespace if still null
+                    if (namespace == null) {
+                        namespace = subproject.group.toString() + "." + subproject.name.replace("-", "_")
+                    }
+                }
+            }
+        }
+    }
+}
